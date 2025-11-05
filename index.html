@@ -1,0 +1,160 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>事業時間配分計算ツール</title>
+    <style>
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            margin: 40px;
+            background-color: #f4f7f6;
+            color: #333;
+        }
+        .container {
+            max-width: 800px;
+            margin: 0 auto;
+            background-color: #ffffff;
+            padding: 30px;
+            border-radius: 10px;
+            box-shadow: 0 4px 12px rgba(0, 0, 0, 0.1);
+        }
+        h1 {
+            color: #007bff;
+            border-bottom: 3px solid #007bff;
+            padding-bottom: 10px;
+            margin-bottom: 20px;
+        }
+        .input-group {
+            margin-bottom: 15px;
+            display: flex;
+            align-items: center;
+        }
+        .input-group label {
+            flex: 0 0 150px;
+            font-weight: bold;
+            color: #555;
+        }
+        .input-group input {
+            flex: 1;
+            padding: 8px;
+            border: 1px solid #ccc;
+            border-radius: 4px;
+            font-size: 1em;
+        }
+        .result-box {
+            background-color: #e6f7ff;
+            border: 1px solid #b3e0ff;
+            padding: 15px;
+            border-radius: 5px;
+            font-size: 1.1em;
+            font-weight: bold;
+            margin-top: 15px;
+        }
+        .calculation-section h3 {
+            color: #343a40;
+            margin-top: 25px;
+            border-left: 5px solid #ffc107;
+            padding-left: 10px;
+        }
+    </style>
+</head>
+<body>
+
+<div class="container">
+    <h1>事業時間配分 動的計算ツール</h1>
+    <p>以下の条件を変更すると、リアルタイムで計算結果が更新されます。</p>
+
+    <div class="input-section">
+        <div class="input-group">
+            <label for="days">事業期間 (日数):</label>
+            <input type="number" id="days" value="24" min="1" oninput="calculate()">
+        </div>
+        <div class="input-group">
+            <label for="hours_per_day">1日あたりの事業時間 (時間):</label>
+            <input type="number" id="hours_per_day" value="7.75" min="1" oninput="calculate()">
+        </div>
+        <div class="input-group">
+            <label for="num_students">学生の人数 (名):</label>
+            <input type="number" id="num_students" value="26" min="1" oninput="calculate()">
+        </div>
+        <div class="input-group">
+            <label for="num_subjects">科目の数 (教科):</label>
+            <input type="number" id="num_subjects" value="5" min="1" oninput="calculate()">
+        </div>
+    </div>
+
+    <hr>
+
+    <div class="calculation-section">
+        <p><strong>総事業時間: </strong><span id="total_time_display"></span></p>
+
+        <h3>1. 学生1人あたりの総事業時間（全期間合計）</h3>
+        <div class="result-box" id="result_total_per_student"></div>
+
+        <h3>2. 学生1人あたりの1科目あたりの配当時間</h3>
+        <div class="result-box" id="result_per_subject_per_student"></div>
+    </div>
+</div>
+
+<script>
+    // --- JavaScriptによる動的計算ロジック ---
+
+    // 時間、分、秒に変換するヘルパー関数
+    function formatTime(totalMinutes) {
+        if (isNaN(totalMinutes) || totalMinutes <= 0) {
+            return "0時間 0分 00秒";
+        }
+        // 秒への変換
+        const totalSeconds = totalMinutes * 60;
+        // 時間の計算
+        const hours = Math.floor(totalSeconds / 3600);
+        // 分の計算 (余りの秒を60で割る)
+        const minutes = Math.floor((totalSeconds % 3600) / 60);
+        // 秒の計算 (余りの秒を四捨五入)
+        const seconds = Math.round(totalSeconds % 60);
+        
+        return `${hours}時間 ${minutes}分 ${seconds.toString().padStart(2, '0')}秒`;
+    }
+
+    // メインの計算関数
+    function calculate() {
+        // ユーザー入力の取得
+        const days = parseFloat(document.getElementById('days').value) || 0;
+        const hoursPerDay = parseFloat(document.getElementById('hours_per_day').value) || 0;
+        const numStudents = parseFloat(document.getElementById('num_students').value) || 1; // 0除算防止
+        const numSubjects = parseFloat(document.getElementById('num_subjects').value) || 1; // 0除算防止
+        
+        // --- 1. 総事業時間の計算 ---
+        const totalHours = days * hoursPerDay;
+        const totalMinutes = totalHours * 60;
+
+        // 総事業時間の表示（小数点以下2桁まで）
+        document.getElementById('total_time_display').textContent = 
+            `${totalHours.toFixed(2)} 時間 (${totalMinutes.toFixed(0)} 分)`;
+
+        // ゼロまたは無効な入力チェック
+        if (totalHours === 0 || numStudents === 0 || numSubjects === 0) {
+            document.getElementById('result_total_per_student').textContent = "条件を設定してください";
+            document.getElementById('result_per_subject_per_student').textContent = "条件を設定してください";
+            return;
+        }
+
+        // --- 2. 1人あたりの総事業時間（全期間合計）の計算 ---
+        const totalMinPerStudent = totalMinutes / numStudents;
+        document.getElementById('result_total_per_student').textContent = 
+            `計算値: ${totalMinPerStudent.toFixed(2)} 分 / 時間換算: ${formatTime(totalMinPerStudent)}`;
+
+        // --- 3. 1人あたりの1科目あたりの配当時間 ---
+        const minPerSubjectPerStudent = totalMinutes / numSubjects / numStudents;
+        document.getElementById('result_per_subject_per_student').textContent = 
+            `計算値: ${minPerSubjectPerStudent.toFixed(2)} 分 / 時間換算: ${formatTime(minPerSubjectPerStudent)}`;
+    }
+
+    // ページ読み込み時に計算を一度実行し、初期値を表示
+    window.onload = calculate;
+
+</script>
+
+</body>
+</html>
